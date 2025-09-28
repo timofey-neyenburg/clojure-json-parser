@@ -24,6 +24,15 @@
   (update vect (dec (count vect)) conj el))
 
 
+(defn parse [tokens]
+  (loop 
+    [t 0 obj {} cur-key nil]
+    (cond
+      (= (first (get tokens t)) :LEFT_BRACK)
+        (recur 
+          (inc t) obj cur-key))))
+
+
 (defn tokenize [fpath]
   (with-open [rdr (io/reader fpath)]
     (loop 
@@ -43,7 +52,6 @@
                   (.read rdr) 
                   (add-last-2 (upd-last-2 tkns ind) (str lr \"))
                   (inc ind)
-                  ;false build-fn fn (str lr \"))
                   false build-fn fn "")
               :else
                 (recur 
@@ -70,14 +78,12 @@
                   :else
                     (recur 
                       (.read rdr) 
-                      ;(upd-last-2 tkns (str fn (char c)))
                       (upd-last-2 tkns ind)
                       (inc ind)
                       build-lr build-fn (str fn (char c)) lr))
               :else
                 (recur 
                   c
-                  ;(upd-last-2 tkns fn)
                   (add-last-2 tkns fn)
                   ind
                   build-lr false "" lr))
