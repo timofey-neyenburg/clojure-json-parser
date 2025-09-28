@@ -11,7 +11,13 @@
 
 
 (defn isn? [ch]
-  (some #{ch} [\1 \2 \3 \4 \5 \6 \7 \8 \9 \0]))
+  (some #{ch} (mapv int [\1 \2 \3 \4 \5 \6 \7 \8 \9 \0])))
+
+
+(defn upd-last-2 [vect el]
+  (let [outer-ind (dec (count vect))]
+    (let [inner-ind (dec (count (get vect outer-ind)))]
+      (assoc-in vect [outer-ind inner-ind] el))))
 
 
 (defn add-last-2 [vect el]
@@ -26,7 +32,7 @@
        ind 0
        build-lr false
        build-fn false
-       fn -1
+       fn ""
        lr ""]
       (if (>= c 0)
         (cond 
@@ -35,15 +41,46 @@
               (isc? c \")
                 (recur 
                   (.read rdr) 
-                  (add-last-2 (add-last-2 tkns ind) (str lr \"))
+                  (add-last-2 (upd-last-2 tkns ind) (str lr \"))
                   (inc ind)
-                  false build-fn fn (str lr \"))
+                  ;false build-fn fn (str lr \"))
+                  false build-fn fn "")
               :else
                 (recur 
                   (.read rdr) 
-                  (add-last-2 tkns ind)
+                  (upd-last-2 tkns ind)
                   (inc ind)
                   build-lr build-fn fn (str lr (char c))))
+          (= build-fn true)
+            (cond 
+              (isn? c)
+                (recur 
+                  (.read rdr) 
+                  (upd-last-2 tkns ind)
+                  (inc ind)
+                  build-lr build-fn (str fn (char c)) lr)
+              (isc? c \.)
+                (cond 
+                  (.contains fn (char c))
+                    (recur 
+                      c
+                      (add-last-2 tkns fn)
+                      ind
+                      build-lr false "" lr)
+                  :else
+                    (recur 
+                      (.read rdr) 
+                      ;(upd-last-2 tkns (str fn (char c)))
+                      (upd-last-2 tkns ind)
+                      (inc ind)
+                      build-lr build-fn (str fn (char c)) lr))
+              :else
+                (recur 
+                  c
+                  ;(upd-last-2 tkns fn)
+                  (add-last-2 tkns fn)
+                  ind
+                  build-lr false "" lr))
           (isc? c \{)
             (recur 
               (.read rdr) 
@@ -80,6 +117,12 @@
               (conj tkns [:SEMIC ind ind])
               (inc ind)
               build-lr build-fn fn lr)
+          (isc? c \.)
+            (recur 
+              (.read rdr) 
+              (conj tkns [:DOT ind ind])
+              (inc ind)
+              build-lr build-fn fn lr)
           (isws? c)
             (recur 
               (.read rdr) 
@@ -89,9 +132,21 @@
           (isc? c \")
             (recur
               (.read rdr)
-              (conj tkns [:LITERAL ind])
+              (conj tkns [:LITERAL ind ind])
               (inc ind)
               true build-fn fn "\"")
+          (isc? c \-)
+            (recur
+              (.read rdr)
+              (conj tkns [:NUMBER ind ind])
+              (inc ind)
+              build-lr true "-" lr)
+          (isn? c)
+            (recur
+              (.read rdr)
+              (conj tkns [:NUMBER ind ind])
+              (inc ind)
+              build-lr true (char c) lr)
           :else
             (recur 
               (.read rdr) 
