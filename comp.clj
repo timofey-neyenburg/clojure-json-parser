@@ -1,37 +1,92 @@
 (ns comp
   (:require [clojure.java.io :as io]))
 
+;;utils
 
 (defn isc? [ci c]
   (= (char ci) c))
 
-
 (defn isws? [ch]
   (some #{ch} (mapv int [\space \formfeed \backspace \tab \newline \return])))
-
 
 (defn isn? [ch]
   (some #{ch} (mapv int [\1 \2 \3 \4 \5 \6 \7 \8 \9 \0])))
 
-
 (defn upd-last-2 [vect el]
   (let [outer-ind (dec (count vect))]
-    (let [inner-ind (dec (count (get vect outer-ind)))]
-      (assoc-in vect [outer-ind inner-ind] el))))
-
+    (assoc-in 
+      vect 
+      [outer-ind 
+       (dec 
+         (count 
+           (get vect outer-ind)))] 
+      el)))
 
 (defn add-last-2 [vect el]
   (update vect (dec (count vect)) conj el))
 
+(defn ist? [tkns ind tok]
+  (= (first (get tkns ind)) tok))
+
+(defn ists? [tkns ind toks]
+  (some #{(first (get tkns ind))} toks))
+
+;; parser
 
 (defn parse [tokens]
   (loop 
-    [t 0 obj {} cur-key nil]
+    [t 0 
+     queue []]
+    (println t queue)
+    (read-line)
     (cond
-      (= (first (get tokens t)) :LEFT_BRACK)
+      (ist? tokens t :LEFT_BRACK)
+        (cond 
+          (empty? queue)
+            (recur 
+              (inc t) 
+              (assoc queue 0 {}))
+          :else
+            (throw (Exception. "Invalid character")))
+      (ist? tokens t :RIGHT_BRACK)
         (recur 
-          (inc t) obj cur-key))))
+          (inc t) 
+          queue)
+      (ist? tokens t :LITERAL)
+        (recur 
+          (inc t) 
+          (assoc queue 0 (last (get tokens t))))
+      (ist? tokens t :SEMIC)
+        (recur 
+          (inc t) 
+          queue)
+      (ist? tokens t :COMMA)
+        (recur 
+          (inc t) 
+          queue)
+      :else
+        {})))
 
+(defn lexer [tokens]
+  (loop [t 0 et []]
+    (println t et)
+    (read-line)
+    (cond
+      (not (= et []))
+        (cond 
+          (not (ists? tokens t et))
+            (throw 
+              (Exception. 
+                (str "Expected: " et))))
+      (ist? tokens t :LEFT_BRACK)
+        (recur 
+          (inc t) 
+          [:LITERAL])
+      (ist? tokens t :RIGHT_BRACK)
+        (recur 
+          (inc t) 
+          [:SEMIC :LEFT_BRACK])
+)))
 
 (defn tokenize [fpath]
   (with-open [rdr (io/reader fpath)]
@@ -162,10 +217,7 @@
         tkns))))
 
 
-(defn main [] 
-  (let [t (tokenize "/home/timaracov/main_files/dev/notwork/petprjcts/clojure___/jsonc/example.json")]
-    (doseq [tl t]
-      (println tl))))
-
-
-(main)
+(def t (tokenize "/home/timaracov/main_files/dev/notwork/petprjcts/clojure___/jsonc/example.json"))
+(println t)
+(def p (parse t))
+(println p)
